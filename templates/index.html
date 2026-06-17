@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Dashboard</title>
+    <!-- Google Fonts: Outfit (headings) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                    <span>BQ Releases</span>
+                </div>
+                <span class="badge badge-gcp">Google Cloud</span>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Actions</h3>
+                <button id="refresh-btn" class="btn btn-primary btn-block">
+                    <i id="refresh-spinner" class="fa-solid fa-arrows-rotate"></i>
+                    <span>Refresh Feed</span>
+                </button>
+                <div id="status-info" class="status-info">
+                    <span class="dot"></span>
+                    <span id="status-text">Loading feed...</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Search</h3>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search release notes...">
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Filter by Type</h3>
+                <div class="filter-options" id="filter-container">
+                    <label class="filter-option active" data-type="All">
+                        <span class="filter-indicator" style="background-color: var(--accent-gradient-start);"></span>
+                        <span class="filter-label">All Updates</span>
+                        <span class="filter-count" id="count-all">0</span>
+                    </label>
+                    <label class="filter-option" data-type="Feature">
+                        <span class="filter-indicator bg-feature"></span>
+                        <span class="filter-label">Features</span>
+                        <span class="filter-count" id="count-feature">0</span>
+                    </label>
+                    <label class="filter-option" data-type="Announcement">
+                        <span class="filter-indicator bg-announcement"></span>
+                        <span class="filter-label">Announcements</span>
+                        <span class="filter-count" id="count-announcement">0</span>
+                    </label>
+                    <label class="filter-option" data-type="Change">
+                        <span class="filter-indicator bg-change"></span>
+                        <span class="filter-label">Changes</span>
+                        <span class="filter-count" id="count-change">0</span>
+                    </label>
+                    <label class="filter-option" data-type="Issue">
+                        <span class="filter-indicator bg-issue"></span>
+                        <span class="filter-label">Issues</span>
+                        <span class="filter-count" id="count-issue">0</span>
+                    </label>
+                    <label class="filter-option" data-type="Deprecation">
+                        <span class="filter-indicator bg-deprecation"></span>
+                        <span class="filter-label">Deprecations</span>
+                        <span class="filter-count" id="count-deprecation">0</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p>Data source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank">Atom Feed <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+                <p class="copyright">&copy; 2026 BQ Release Hub</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="header-title-container">
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="subtitle">Stay updated with the latest features, announcements, and changes in Google Cloud BigQuery.</p>
+                </div>
+                <div class="theme-toggle-container">
+                    <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Skeleton Loader -->
+                <div id="skeleton-loader" class="skeleton-container">
+                    <div class="skeleton-card">
+                        <div class="skeleton-header"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state hidden">
+                    <i class="fa-solid fa-inbox empty-icon"></i>
+                    <h2>No updates found</h2>
+                    <p>Try resetting your search query or filters.</p>
+                    <button id="clear-filters-btn" class="btn btn-secondary">Clear Filters</button>
+                </div>
+
+                <!-- Timeline Feed -->
+                <div id="releases-timeline" class="releases-timeline hidden">
+                    <!-- Dynamic updates inserted here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Compose Tweet</h2>
+                <button class="modal-close-btn" id="close-modal-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-description">Share this BigQuery release update with your followers. Customize the tweet below:</p>
+                <div class="tweet-editor-container">
+                    <textarea id="tweet-textarea" maxlength="280" placeholder="What's happening?"></textarea>
+                    <div class="tweet-editor-footer">
+                        <span id="char-count" class="char-count">280</span>
+                        <div class="tweet-actions">
+                            <button id="copy-tweet-btn" class="btn btn-secondary" title="Copy tweet content to clipboard">
+                                <i class="fa-regular fa-copy"></i> Copy Text
+                            </button>
+                            <button id="submit-tweet-btn" class="btn btn-twitter">
+                                <i class="fa-brands fa-x-twitter"></i> Tweet
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="tweet-preview-source">
+                    <strong>Release Link:</strong>
+                    <span id="modal-link-display">https://...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check toast-icon"></i>
+        <span id="toast-message">Success!</span>
+    </div>
+
+    <!-- Custom App JS -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
